@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surabaya Weather Studio PRO MAX</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#071426;color:white;
+ font-family:Arial,sans-serif;text-align:center;
+ padding:12px;overflow-x:hidden
+}
+.app{
+ max-width:900px;margin:auto;padding:5px;
+ border:3px solid transparent;border-radius:22px;
+ background:linear-gradient(#071426,#071426) padding-box,
+ conic-gradient(red,yellow,lime,cyan,blue,magenta,red) border-box;
+ animation:glow 4s linear infinite;
+}
+@keyframes glow{to{filter:hue-rotate(360deg)}}
+header{padding:16px}
+h1{font-size:25px;margin:5px;color:#70eaff}
+.sub{color:#b9d9ec;font-size:12px}
+canvas{
+ width:100%;height:auto;display:block;
+ background:#102d50;border-radius:14px;
+ border:1px solid #42dfff
+}
+.panel{
+ margin:12px;padding:14px;border-radius:15px;
+ background:#102944;border:1px solid #245b80
+}
+button,select{
+ padding:11px;margin:4px;border:0;border-radius:10px;
+ background:#00c9ff;color:#001522;font-weight:bold
+}
+button:active{transform:scale(.96)}
+button.secondary{background:#243e59;color:white}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.tile{padding:12px;background:#173956;border-radius:12px}
+.tile b{display:block;color:#64eaff;margin-bottom:6px}
+#ticker{color:#ffe57a;font-weight:bold;white-space:nowrap;
+ overflow:hidden;padding:12px}
+#ticker span{display:inline-block;animation:jalan 18s linear infinite}
+@keyframes jalan{to{transform:translateX(-100%)}}
+small{color:#a8c8dd}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <h1>🌧️ SURABAYA WEATHER STUDIO</h1>
+ <div class="sub">PRO MAX 2026 • WEATHER BROADCAST</div>
+</header>
+
+<canvas id="scene" width="900" height="560"></canvas>
+
+<div id="ticker"><span>
+⚡ INFO CUACA SURABAYA • WASPADA HUJAN PETIR •
+PANTAU PERUBAHAN CUACA • TETAP BERHATI-HATI •
+</span></div>
+
+<div class="panel">
+ <h3>🎛️ KONTROL STUDIO</h3>
+ <button onclick="start()">▶ MULAI</button>
+ <button class="secondary" onclick="pause()">Ⅱ JEDA</button>
+ <button class="secondary" onclick="resetScene()">↻ RESET</button>
+ <button onclick="toggleLightning()">⚡ KILAT ON/OFF</button>
+ <button onclick="toggleSound()">🔊 SUARA ON/OFF</button>
+ <br>
+ <label>Kecepatan animasi</label><br>
+ <input id="speed" type="range" min="1" max="5" value="3">
+ <br>
+ <button onclick="recordVideo()">🎬 REKAM VIDEO</button>
+ <button class="secondary" onclick="stopVideo()">■ STOP & SIMPAN</button>
+ <p id="status">Studio siap digunakan.</p>
+</div>
+
+<div class="panel">
+ <h3>🌦️ DASHBOARD CUACA SURABAYA</h3>
+ <div class="grid">
+  <div class="tile"><b>🌡️ SUHU</b>26–36°C</div>
+  <div class="tile"><b>🌧️ KONDISI</b>Potensi hujan</div>
+  <div class="tile"><b>⚡ PERINGATAN</b>Waspada petir</div>
+  <div class="tile"><b>📍 LOKASI</b>Surabaya</div>
+ </div>
+ <small>Ilustrasi prakiraan 6 Desember 2026. Bukan data cuaca langsung.</small>
+</div>
+
+<div class="panel">
+ <h3>📡 RADAR HUJAN SIMULASI</h3>
+ <p>Visual animasi awan dan hujan untuk siaran cuaca.</p>
+ <div class="grid">
+  <div class="tile">🌅 PAGI<br>Berawan, potensi hujan</div>
+  <div class="tile">☀️ SIANG<br>Berawan, potensi petir</div>
+  <div class="tile">🌧️ SORE<br>Potensi hujan petir</div>
+  <div class="tile">🌩️ MALAM<br>Waspada hujan</div>
+ </div>
+</div>
+<div class="panel">
+ <h3>🚨 PERINGATAN CUACA</h3>
+ <p>Waspadai hujan lebat, angin kencang, dan petir. Hindari berteduh di bawah pohon saat badai.</p>
+</div>
+<footer class="sub">SURABAYA WEATHER STUDIO • 2026</footer>
+</div>
+
+<script>
+const c=document.getElementById("scene");
+const x=c.getContext("2d");
+let drops=[],clouds=[],running=true,lightning=true;
+let flash=0,frame=0,recorder,chunks=[],audioCtx;
+for(let i=0;i<180;i++)drops.push({
+ x:Math.random()*900,y:Math.random()*560,
+ len:8+Math.random()*20
+});
+for(let i=0;i<7;i++)clouds.push({
+ x:Math.random()*1000,y:45+Math.random()*140,
+ size:45+Math.random()*45
+});
+function cloud(a,b,s){
+ x.fillStyle="#526b83";
+ x.beginPath();
+ x.arc(a,b,s*.35,0,7);
+ x.arc(a+s*.35,b-s*.18,s*.42,0,7);
+ x.arc(a+s*.7,b,s*.32,0,7);
+ x.fill();
+}
+function draw(){
+ if(!running)return;
+ let speed=+document.getElementById("speed").value;
+ frame++;
+ let g=x.createLinearGradient(0,0,0,560);
+ g.addColorStop(0,"#10294b");g.addColorStop(1,"#071321");
+ x.fillStyle=g;x.fillRect(0,0,900,560);
+ clouds.forEach(o=>{
+  cloud(o.x,o.y,o.size);
+  o.x-=speed*.35;if(o.x< -120)o.x=950;
+ });
+ x.strokeStyle="#8bdfff";x.lineWidth=1.5;
+ drops.forEach(d=>{
+  x.beginPath();x.moveTo(d.x,d.y);
+  x.lineTo(d.x-3,d.y+d.len);x.stroke();
+  d.y+=speed*3;
+  d.x-=speed*.5;
+  if(d.y>570){d.y=-20;d.x=Math.random()*900}
+ });
+ if(lightning&&Math.random()<.012)flash=7;
+ if(flash>0){
+  x.fillStyle="rgba(220,245,255,.25)";
+  x.fillRect(0,0,900,560);flash--;
+ }
+ // Neon border
+ let hue=(frame*3)%360;
+ x.strokeStyle=`hsl(${hue},100%,60%)`;
+ x.lineWidth=7;x.strokeRect(5,5,890,550);
+ // Broadcast title
+ x.fillStyle="rgba(0,12,28,.72)";
+ x.fillRect(24,350,852,175);
+ x.fillStyle="#6deaff";x.font="bold 36px Arial";
+ x.fillText("INFO CUACA SURABAYA",48,400);
+ x.fillStyle="white";x.font="bold 25px Arial";
+ x.fillText("POTENSI HUJAN & PETIR",48,444);
+ x.font="18px Arial";x.fillStyle="#ffe57a";
+ x.fillText("WASPADA CUACA EKSTREM",48,480);
+ x.fillStyle="white";x.font="15px Arial";
+ x.fillText("SURABAYA • WEATHER BROADCAST • 2026",48,510);
+ requestAnimationFrame(draw);
+}
+function start(){if(!running){running=true;draw()}statusText("Animasi berjalan")}
+function pause(){running=false;statusText("Animasi dijeda")}
+function resetScene(){running=false;frame=0;drops.forEach(d=>{d.y=Math.random()*560});running=true;draw();statusText("Animasi direset")}
+function toggleLightning(){lightning=!lightning;statusText("Efek kilat: "+(lightning?"ON":"OFF"))}
+function toggleSound(){
+ try{
+  if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  let osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+  osc.frequency.value=110;gain.gain.value=.035;
+  osc.connect(gain);gain.connect(audioCtx.destination);
+  osc.start();osc.stop(audioCtx.currentTime+.35);
+  statusText("Efek suara singkat dimainkan");
+ }catch(e){statusText("Suara tidak didukung browser")}
+}
+function statusText(t){document.getElementById("status").textContent=t}
+function recordVideo(){
+ if(!c.captureStream||!window.MediaRecorder){
+  statusText("Browser belum mendukung rekam video.");return;
+ }
+ if(recorder&&recorder.state==="recording")return;
+ chunks=[];
+ let stream=c.captureStream(30);
+ let mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+  ?"video/webm;codecs=vp9":"video/webm";
+ recorder=new MediaRecorder(stream,{mimeType:mime});
+ recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ recorder.onstop=()=>{
+  let blob=new Blob(chunks,{type:"video/webm"});
+  let url=URL.createObjectURL(blob);
+  let a=document.createElement("a");
+  a.href=url;a.download="Surabaya-Weather-Studio.webm";
+  a.click();URL.revokeObjectURL(url);
+  statusText("Video WebM berhasil disimpan!");
+ };
+ recorder.start();statusText("Sedang merekam animasi...");
+}
+function stopVideo(){
+ if(recorder&&recorder.state==="recording"){
+  recorder.stop();
+ }else statusText("Belum ada rekaman aktif.");
+}
+draw();
+</script>
+</body>
+</html>
